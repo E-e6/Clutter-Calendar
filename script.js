@@ -1,55 +1,104 @@
-// DOM elements
-const addEventBtn = document.getElementById('add-event');
-const eventsList = document.getElementById('events-list');
-const addTaskBtn = document.getElementById('add-task');
-const tasksList = document.getElementById('tasks-list');
-
-// Load saved events/tasks from localStorage
-window.addEventListener('load', () => {
-    const savedEvents = JSON.parse(localStorage.getItem('events') || '[]');
-    const savedTasks = JSON.parse(localStorage.getItem('tasks') || '[]');
-
-    savedEvents.forEach(text => {
-        const li = document.createElement('li');
-        li.textContent = text;
-        eventsList.appendChild(li);
-    });
-
-    savedTasks.forEach(text => {
-        const li = document.createElement('li');
-        li.textContent = text;
-        tasksList.appendChild(li);
-    });
-});
-
-// Save to localStorage helper
-function saveState() {
-    localStorage.setItem('events', JSON.stringify([...eventsList.children].map(li => li.textContent)));
-    localStorage.setItem('tasks', JSON.stringify([...tasksList.children].map(li => li.textContent)));
+// -------------------------
+// LocalStorage helpers
+// -------------------------
+function saveData(key, data) {
+    localStorage.setItem(key, JSON.stringify(data));
 }
 
-// Add event
+function loadData(key) {
+    return JSON.parse(localStorage.getItem(key)) || [];
+}
+
+// -------------------------
+// Events
+// -------------------------
+const addEventBtn = document.getElementById('add-event');
+const eventsList = document.getElementById('events-list');
+
+let events = loadData("events");
+
+function renderEvents() {
+    eventsList.innerHTML = "";
+    events.forEach((event, index) => {
+        const li = document.createElement('li');
+
+        const span = document.createElement('span');
+        span.textContent = event.date + ": " + event.title;
+
+        const removeBtn = document.createElement('button');
+        removeBtn.textContent = "Remove";
+        removeBtn.classList.add("remove-btn");
+        removeBtn.addEventListener('click', () => {
+            events.splice(index, 1);
+            saveData("events", events);
+            renderEvents();
+        });
+
+        li.appendChild(span);
+        li.appendChild(removeBtn);
+        eventsList.appendChild(li);
+    });
+}
+
 addEventBtn.addEventListener('click', () => {
     const date = document.getElementById('event-date').value;
     const title = document.getElementById('event-title').value;
-    if(date && title) {
-        const li = document.createElement('li');
-        li.textContent = date + ": " + title;
-        eventsList.appendChild(li);
+
+    if (date && title) {
+        events.push({ date, title });
+        saveData("events", events);
+        renderEvents();
+
         document.getElementById('event-date').value = '';
         document.getElementById('event-title').value = '';
-        saveState();
     }
 });
 
-// Add task
+// -------------------------
+// Tasks
+// -------------------------
+const addTaskBtn = document.getElementById('add-task');
+const tasksList = document.getElementById('tasks-list');
+
+let tasks = loadData("tasks");
+
+function renderTasks() {
+    tasksList.innerHTML = "";
+    tasks.forEach((task, index) => {
+        const li = document.createElement('li');
+
+        const span = document.createElement('span');
+        span.textContent = task;
+
+        const removeBtn = document.createElement('button');
+        removeBtn.textContent = "Remove";
+        removeBtn.classList.add("remove-btn");
+        removeBtn.addEventListener('click', () => {
+            tasks.splice(index, 1);
+            saveData("tasks", tasks);
+            renderTasks();
+        });
+
+        li.appendChild(span);
+        li.appendChild(removeBtn);
+        tasksList.appendChild(li);
+    });
+}
+
 addTaskBtn.addEventListener('click', () => {
     const task = document.getElementById('task-input').value;
-    if(task) {
-        const li = document.createElement('li');
-        li.textContent = task;
-        tasksList.appendChild(li);
+
+    if (task) {
+        tasks.push(task);
+        saveData("tasks", tasks);
+        renderTasks();
+
         document.getElementById('task-input').value = '';
-        saveState();
     }
 });
+
+// -------------------------
+// Initial render on page load
+// -------------------------
+renderEvents();
+renderTasks();
